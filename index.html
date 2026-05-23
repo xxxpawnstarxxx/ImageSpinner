@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Spinner Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    input[type="range"] {
+      accent-color: #0ea5e9;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden font-sans select-none">
+
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center justify-between shrink-0">
+    <div class="flex items-center space-x-3">
+      <div class="bg-gradient-to-tr from-sky-500 to-indigo-500 text-slate-950 p-2.5 rounded-xl shadow-lg">
+        <i class="fa-solid fa-compact-disc fa-spin text-xl"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-indigo-200">Image Spinner Studio</h1>
+        <p class="text-[11px] text-slate-400 font-medium">Multi-Layer Audio Visualizer Workspace</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2">
+      <button id="downloadDefaultsBtn" class="bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs flex items-center space-x-2 transition-all shadow-md shadow-sky-500/10">
+        <i class="fa-solid fa-download"></i>
+        <span>Download Standalone HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- Left Column: Canvas Preview + Audio Controls + Layer Manager -->
+    <div class="flex-1 bg-slate-950 flex flex-col justify-between p-4 relative overflow-y-auto min-h-0">
+      
+      <!-- Canvas Wrapper and Visualizer Workspace -->
+      <div class="flex-1 flex flex-col items-center justify-center relative min-h-[340px] max-h-[50%] lg:max-h-full">
+        <!-- Canvas Overlay Indicator Guide -->
+        <div class="absolute top-2 left-4 text-[10px] tracking-widest text-slate-500 font-mono flex items-center gap-2 z-10">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>MONITOR PREVIEW [800 x 800]</span>
+        </div>
+        <div class="flex-1 flex items-center justify-center relative w-full h-full max-h-[450px]">
+          <canvas id="canvas" class="max-w-full max-h-full rounded-2xl shadow-2xl border border-slate-800 bg-slate-900 aspect-square"></canvas>
+        </div>
+      </div>
+
+      <!-- Controls Row: Playback & Timeline Controls -->
+      <div class="mt-4 bg-slate-900 border border-slate-800 p-3.5 rounded-xl flex flex-col sm:flex-row items-center gap-3 shrink-0">
+        <div class="flex items-center space-x-2">
+          <button id="playBtn" class="w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 flex items-center justify-center transition-all shadow-lg shadow-sky-500/20">
+            <i class="fa-solid fa-play text-xs"></i>
+          </button>
+          <button id="stopBtn" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+            <i class="fa-solid fa-stop text-[10px]"></i>
+          </button>
+        </div>
+
+        <div class="flex-1 w-full flex items-center space-x-3">
+          <span id="timeCurrent" class="text-[11px] font-mono text-slate-400">0:00</span>
+          <input type="range" id="audioProgress" class="flex-1 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer" value="0" max="100">
+          <span id="timeTotal" class="text-[11px] font-mono text-slate-400">0:00</span>
+        </div>
+
+        <div class="flex items-center space-x-2 w-full sm:w-auto shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-800">
+          <i class="fa-solid fa-volume-low text-slate-500 text-xs"></i>
+          <input type="range" id="volumeControl" class="w-20 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer" value="80" max="100">
+        </div>
+      </div>
+
+      <!-- Layer Stack Manager Panel -->
+      <div class="mt-4 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden shrink-0">
+        <div class="bg-slate-900/50 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-layer-group text-sky-400 text-xs"></i>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Layer Stack</h3>
+          </div>
+          <!-- Add Layer Action Dropdown Menu -->
+          <div class="relative inline-block text-left">
+            <button id="addLayerBtn" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 rounded text-[10px] flex items-center space-x-1 transition-all">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add Layer</span>
+            </button>
+            <div id="addLayerDropdown" class="hidden absolute right-0 mt-1 w-40 rounded-md bg-slate-950 border border-slate-800 shadow-xl z-20">
+              <div class="py-1">
+                <button onclick="addNewLayer('image')" class="w-full text-left px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2"><i class="fa-solid fa-image text-sky-400"></i> Image Layer</button>
+                <button onclick="addNewLayer('text')" class="w-full text-left px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2"><i class="fa-solid fa-font text-sky-400"></i> Text / Watermark</button>
+                <button onclick="addNewLayer('solid')" class="w-full text-left px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2"><i class="fa-solid fa-palette text-sky-400"></i> Tint Overlay</button>
+                <button onclick="addNewLayer('noise')" class="w-full text-left px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2"><i class="fa-solid fa-hill-rockslide text-sky-400"></i> Noise FX</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable list of layers -->
+        <div class="p-3 max-h-[160px] overflow-y-auto space-y-1.5" id="layersList">
+          <!-- Dynamic layer items populate here -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Settings & Live Parameter Inspector -->
+    <div class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 overflow-y-auto flex flex-col shrink-0">
+      <div class="p-5 space-y-6">
+
+        <!-- Inspector Header -->
+        <div class="border-b border-slate-800 pb-4">
+          <div class="flex items-center space-x-2 text-sky-400 mb-1">
+            <i class="fa-solid fa-circle-info text-xs"></i>
+            <span class="text-xs font-bold uppercase tracking-wider">Properties Inspector</span>
+          </div>
+          <h2 id="inspectorTitle" class="text-sm font-bold text-slate-200">No Selected Layer</h2>
+          <p id="inspectorSubtitle" class="text-[10px] text-slate-500 mt-0.5">Select a layer from the stack below to edit its dynamic behaviors.</p>
+        </div>
+
+        <!-- Global / Audio Asset Settings -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Global Settings</span>
+          </div>
+
+          <!-- Quick Audio Upload Widget -->
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <label class="block text-[11px] text-slate-400 mb-1.5 font-semibold">Workspace Audio Track</label>
+            <div class="flex items-center justify-between gap-2">
+              <span id="audioFileName" class="text-xs text-slate-500 truncate max-w-[150px]">No track loaded</span>
+              <label class="bg-slate-800 hover:bg-slate-700 text-[10px] font-bold px-2.5 py-1.5 rounded cursor-pointer transition-all shrink-0">
+                Browse Track
+                <input type="file" id="audioFileInput" accept="audio/*" class="hidden">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Parameter Editor Form (Swapped dynamically based on active layer) -->
+        <div id="inspectorPanel" class="space-y-5 bg-slate-950/40 p-4 rounded-xl border border-slate-800/80 hidden">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // State Config with built-in Multi-Layer Stack
+    let config = {
+      layers: [], // Order of rendering is index 0 (bottom) to length-1 (top)
+      audio: null,
+      audioReady: false,
+      isPlaying: false,
+      selectedLayerId: null
+    };
+
+    // Serialized Defaults Configuration for Standalone Exporting
+    const defaults = {
+      layersJson: "", // Holds full multi-layer settings
+      audioBase64: "",
+      audioName: ""
+    };
+
+    // DOM Selectors
+    const $ = id => document.getElementById(id);
+    const canvas = $('canvas');
+    const ctx = canvas.getContext('2d');
+    const audioFileInput = $('audioFileInput');
+    const playBtn = $('playBtn');
+    const stopBtn = $('stopBtn');
+    const audioProgress = $('audioProgress');
+    const volumeControl = $('volumeControl');
+    const timeCurrent = $('timeCurrent');
+    const timeTotal = $('timeTotal');
+
+    const BASE_WIDTH = 800;
+    const BASE_HEIGHT = 800;
+    canvas.width = BASE_WIDTH;
+    canvas.height = BASE_HEIGHT;
+
+    // Web Audio State
+    let audioContext, audioSource, analyser, gainNode;
+    const audio = new Audio();
+    audio.crossOrigin = "anonymous";
+
+    // Dynamic Grain FX Frame Caching for High Performance
+    let grainCache = {};
+    function getGrainCanvas(size, step) {
+      const key = `${size}_${step}`;
+      if (grainCache[key]) return grainCache[key];
+      
+      const sizeCanvas = document.createElement('canvas');
+      const pSize = 128; // Pattern repetition size
+      sizeCanvas.width = pSize;
+      sizeCanvas.height = pSize;
+      const sCtx = sizeCanvas.getContext('2d');
+      const imgData = sCtx.createImageData(pSize, pSize);
+      const data = imgData.data;
+      
+      for (let i = 0; i < data.length; i += 4 * size) {
+        const val = Math.floor(Math.random() * 255);
+        for (let dy = 0; dy < size; dy++) {
+          for (let dx = 0; dx < size; dx++) {
+            const pxIdx = i + (dy * pSize + dx) * 4;
+            if (pxIdx < data.length) {
+              data[pxIdx] = val;
+              data[pxIdx+1] = val;
+              data[pxIdx+2] = val;
+              data[pxIdx+3] = 255;
+            }
+          }
+        }
+      }
+      sCtx.putImageData(imgData, 0, 0);
+      grainCache[key] = sizeCanvas;
+      return sizeCanvas;
+    }
+
+    // Toggle Dropdown for Add Layer button
+    $('addLayerBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('addLayerDropdown').classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', () => {
+      $('addLayerDropdown').classList.add('hidden');
+    });
+
+    // Create unique dynamic Layer elements
+    function createLayerTemplate(type) {
+      const id = 'layer_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+      let newLayer = {
+        id: id,
+        type: type,
+        name: type.charAt(0).toUpperCase() + type.slice(1) + ' Layer',
+        visible: true,
+        opacity: 1.0,
+        audioPulse: false
+      };
+
+      if (type === 'image') {
+        newLayer.name = "Custom Image Layer";
+        newLayer.img = null;
+        newLayer.fileName = "No file loaded";
+        newLayer.scale = 100;
+        newLayer.offsetX = 0;
+        newLayer.offsetY = 0;
+        newLayer.spinSpeed = 0;
+        newLayer.angle = 0;
+        newLayer.blendMode = 'source-over';
+      } else if (type === 'text') {
+        newLayer.name = "Watermark / Text Layer";
+        newLayer.text = "© COPYRIGHT SPIN";
+        newLayer.fontSize = 28;
+        newLayer.color = "#0ea5e9";
+        newLayer.opacity = 0.8;
+        newLayer.offsetX = 0;
+        newLayer.offsetY = 0;
+        newLayer.angle = 0;
+        newLayer.spinSpeed = 0;
+        newLayer.scrollSpeed = 0; // 0 means static Watermark
+        newLayer.scrollDir = 'left';
+        newLayer.scrollPos = 0;
+        newLayer.align = 'center';
+        newLayer.usePreset = 'center'; // presets: center, top-left, top-right, bottom-left, bottom-right, custom
+      } else if (type === 'solid') {
+        newLayer.name = "Color Tint Overlay";
+        newLayer.color = "#0284c7";
+        newLayer.blendMode = "multiply";
+        newLayer.opacity = 0.3;
+      } else if (type === 'noise') {
+        newLayer.name = "Film Grain FX";
+        newLayer.intensity = 15;
+        newLayer.grainSize = 2;
+        newLayer.speed = 4;
+      }
+
+      return newLayer;
+    }
+
+    function addNewLayer(type) {
+      const nL = createLayerTemplate(type);
+      config.layers.push(nL);
+      config.selectedLayerId = nL.id;
+      rebuildLayerStackUI();
+      openInspector(nL.id);
+    }
+
+    // Move Layer Down (Closer to Bottom / index 0)
+    function moveLayerDown(id, e) {
+      if (e) e.stopPropagation();
+      const idx = config.layers.findIndex(l => l.id === id);
+      if (idx > 0) {
+        const temp = config.layers[idx];
+        config.layers[idx] = config.layers[idx - 1];
+        config.layers[idx - 1] = temp;
+        rebuildLayerStackUI();
+      }
+    }
+
+    // Move Layer Up (Closer to Top / index length-1)
+    function moveLayerUp(id, e) {
+      if (e) e.stopPropagation();
+      const idx = config.layers.findIndex(l => l.id === id);
+      if (idx !== -1 && idx < config.layers.length - 1) {
+        const temp = config.layers[idx];
+        config.layers[idx] = config.layers[idx + 1];
+        config.layers[idx + 1] = temp;
+        rebuildLayerStackUI();
+      }
+    }
+
+    // Delete a layer
+    function deleteLayer(id, e) {
+      if (e) e.stopPropagation();
+      config.layers = config.layers.filter(l => l.id !== id);
+      if (config.selectedLayerId === id) {
+        config.selectedLayerId = config.layers.length ? config.layers[config.layers.length-1].id : null;
+      }
+      rebuildLayerStackUI();
+      openInspector(config.selectedLayerId);
+    }
+
+    // Duplicate selected layer
+    function duplicateLayer(id, e) {
+      if (e) e.stopPropagation();
+      const layer = config.layers.find(l => l.id === id);
+      if (!layer) return;
+
+      const clone = JSON.parse(JSON.stringify(layer, (key, value) => {
+        if (key === 'img') return undefined; // Image cannot be JSON stringified
+        return value;
+      }));
+
+      clone.id = 'layer_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+      clone.name = layer.name + " Copy";
+      if (layer.img) {
+        clone.img = layer.img; // Share image reference
+        clone.fileName = layer.fileName;
+      }
+
+      // Insert directly above duplicated element
+      const idx = config.layers.findIndex(l => l.id === id);
+      config.layers.splice(idx + 1, 0, clone);
+      config.selectedLayerId = clone.id;
+
+      rebuildLayerStackUI();
+      openInspector(clone.id);
+    }
+
+    // Toggle layer visible state
+    function toggleLayerVisibility(id, e) {
+      if (e) e.stopPropagation();
+      const layer = config.layers.find(l => l.id === id);
+      if (layer) {
+        layer.visible = !layer.visible;
+        rebuildLayerStackUI();
+      }
+    }
+
+    // Rebuild UI layout list of layers
+    function rebuildLayerStackUI() {
+      const list = $('layersList');
+      list.innerHTML = "";
+      
+      if (config.layers.length === 0) {
+        list.innerHTML = `<div class="text-center py-4 text-xs text-slate-500">No active layers. Create one above!</div>`;
+        return;
+      }
+
+      // Render reverse order so top index layers appear on top visually
+      for (let i = config.layers.length - 1; i >= 0; i--) {
+        const layer = config.layers[i];
+        const isSelected = layer.id === config.selectedLayerId;
+        const icon = layer.type === 'image' ? 'fa-image text-sky-400' :
+                     layer.type === 'text' ? 'fa-font text-purple-400' :
+                     layer.type === 'solid' ? 'fa-palette text-amber-400' : 'fa-hill-rockslide text-emerald-400';
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between p-2 rounded-lg cursor-pointer transition-all border ${isSelected ? 'bg-sky-500/10 border-sky-500' : 'bg-slate-950/60 hover:bg-slate-800/80 border-slate-800'}`;
+        row.onclick = () => {
+          config.selectedLayerId = layer.id;
+          rebuildLayerStackUI();
+          openInspector(layer.id);
+        };
+
+        row.innerHTML = `
+          <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+            <button onclick="toggleLayerVisibility('${layer.id}', event)" class="text-slate-400 hover:text-white transition-colors w-4 flex justify-center shrink-0">
+              <i class="fa-solid ${layer.visible ? 'fa-eye' : 'fa-eye-slash text-slate-600'} text-xs"></i>
+            </button>
+            <i class="fa-solid ${icon} text-[11px] shrink-0"></i>
+            <span class="text-xs font-semibold truncate text-slate-200">${layer.name}</span>
+          </div>
+          <div class="flex items-center space-x-1 shrink-0 ml-2 text-slate-400">
+            <button onclick="moveLayerDown('${layer.id}', event)" class="p-1 hover:text-white rounded" title="Move Down"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
+            <button onclick="moveLayerUp('${layer.id}', event)" class="p-1 hover:text-white rounded" title="Move Up"><i class="fa-solid fa-chevron-up text-[10px]"></i></button>
+            <button onclick="duplicateLayer('${layer.id}', event)" class="p-1 hover:text-sky-400 rounded" title="Duplicate"><i class="fa-solid fa-copy text-[10px]"></i></button>
+            <button onclick="deleteLayer('${layer.id}', event)" class="p-1 hover:text-rose-500 rounded" title="Delete"><i class="fa-solid fa-trash text-[10px]"></i></button>
+          </div>
+        `;
+        list.appendChild(row);
+      }
+    }
+
+    // Dynamically generate controls for currently selected layer inside Inspector Panel
+    function openInspector(id) {
+      const panel = $('inspectorPanel');
+      const title = $('inspectorTitle');
+      
+      if (!id) {
+        panel.classList.add('hidden');
+        title.innerText = "No Selected Layer";
+        return;
+      }
+
+      const layer = config.layers.find(l => l.id === id);
+      if (!layer) return;
+
+      panel.classList.remove('hidden');
+      title.innerText = layer.name;
+
+      let html = "";
+
+      // Layer General Name Change
+      html += `
+        <div class="space-y-1">
+          <label class="block text-[10px] text-slate-500 font-bold uppercase">Layer Alias</label>
+          <input type="text" id="editLayerName" value="${layer.name}" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+        </div>
+      `;
+
+      if (layer.type === 'image') {
+        html += `
+          <!-- Image Asset Picker -->
+          <div class="space-y-1 bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+            <label class="block text-[10px] text-slate-400 font-bold">Image File Source</label>
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <span id="inspectImgFile" class="text-[10px] text-slate-500 truncate max-w-[150px]">${layer.fileName}</span>
+              <label class="bg-slate-800 hover:bg-slate-700 text-[10px] px-2 py-1.5 rounded cursor-pointer transition-all shrink-0">
+                Browse...
+                <input type="file" id="inspectImgInput" accept="image/*" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- Position, Offset, Scale -->
+          <div class="space-y-3 pt-2">
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Scale factor</span>
+                <span id="scaleInspectVal" class="font-mono text-sky-400">${layer.scale}%</span>
+              </div>
+              <input type="range" id="scaleInspect" min="5" max="300" value="${layer.scale}" class="w-full">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Offset X</span>
+                  <span id="xInspectVal" class="font-mono">${layer.offsetX}</span>
+                </div>
+                <input type="range" id="xInspect" min="-500" max="500" value="${layer.offsetX}" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Offset Y</span>
+                  <span id="yInspectVal" class="font-mono">${layer.offsetY}</span>
+                </div>
+                <input type="range" id="yInspect" min="-500" max="500" value="${layer.offsetY}" class="w-full">
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Spin/Rotation Speed</span>
+                <span id="spinInspectVal" class="font-mono text-sky-400">${(layer.spinSpeed / 10).toFixed(1)}x</span>
+              </div>
+              <input type="range" id="spinInspect" min="-50" max="50" value="${layer.spinSpeed}" class="w-full">
+            </div>
+
+            <!-- Layer Specific Opacity -->
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Layer Opacity</span>
+                <span id="opacityInspectVal" class="font-mono text-sky-400">${Math.round(layer.opacity * 100)}%</span>
+              </div>
+              <input type="range" id="opacityInspect" min="0" max="100" value="${Math.round(layer.opacity * 100)}" class="w-full">
+            </div>
+
+            <!-- Blend Mode Settings -->
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Composite Blend Mode</label>
+              <select id="blendInspect" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-slate-200">
+                <option value="source-over" ${layer.blendMode === 'source-over' ? 'selected' : ''}>Normal (Source-Over)</option>
+                <option value="multiply" ${layer.blendMode === 'multiply' ? 'selected' : ''}>Multiply</option>
+                <option value="screen" ${layer.blendMode === 'screen' ? 'selected' : ''}>Screen</option>
+                <option value="overlay" ${layer.blendMode === 'overlay' ? 'selected' : ''}>Overlay</option>
+                <option value="color-dodge" ${layer.blendMode === 'color-dodge' ? 'selected' : ''}>Color Dodge</option>
+                <option value="color-burn" ${layer.blendMode === 'color-burn' ? 'selected' : ''}>Color Burn</option>
+                <option value="hard-light" ${layer.blendMode === 'hard-light' ? 'selected' : ''}>Hard Light</option>
+                <option value="soft-light" ${layer.blendMode === 'soft-light' ? 'selected' : ''}>Soft Light</option>
+                <option value="difference" ${layer.blendMode === 'difference' ? 'selected' : ''}>Difference</option>
+                <option value="exclusion" ${layer.blendMode === 'exclusion' ? 'selected' : ''}>Exclusion</option>
+                <option value="luminosity" ${layer.blendMode === 'luminosity' ? 'selected' : ''}>Luminosity</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else if (layer.type === 'text') {
+        html += `
+          <!-- Text Layer Inputs -->
+          <div class="space-y-3.5">
+            <div class="space-y-1">
+              <label class="block text-[10px] text-slate-500 font-bold uppercase">Display Text</label>
+              <input type="text" id="textInspectContent" value="${layer.text}" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Color Picker</label>
+                <input type="color" id="textColorInspect" value="${layer.color}" class="w-full bg-slate-900 border border-slate-800 rounded p-1 h-8 cursor-pointer">
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Alignment / Preset</label>
+                <select id="presetInspect" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-slate-200">
+                  <option value="center" ${layer.usePreset === 'center' ? 'selected' : ''}>Center Presets</option>
+                  <option value="top-left" ${layer.usePreset === 'top-left' ? 'selected' : ''}>Top Left</option>
+                  <option value="top-right" ${layer.usePreset === 'top-right' ? 'selected' : ''}>Top Right</option>
+                  <option value="bottom-left" ${layer.usePreset === 'bottom-left' ? 'selected' : ''}>Bottom Left</option>
+                  <option value="bottom-right" ${layer.usePreset === 'bottom-right' ? 'selected' : ''}>Bottom Right</option>
+                  <option value="custom" ${layer.usePreset === 'custom' ? 'selected' : ''}>Custom Offset</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Position controls for custom alignment -->
+            <div id="textCoordsRow" class="grid grid-cols-2 gap-2 ${layer.usePreset === 'custom' ? '' : 'opacity-40'}">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Custom X</span>
+                  <span id="textXVal" class="font-mono">${layer.offsetX}</span>
+                </div>
+                <input type="range" id="textX" min="-500" max="500" value="${layer.offsetX}" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Custom Y</span>
+                  <span id="textYVal" class="font-mono">${layer.offsetY}</span>
+                </div>
+                <input type="range" id="textY" min="-500" max="500" value="${layer.offsetY}" class="w-full">
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Font Size</span>
+                <span id="textFontSizeVal" class="font-mono text-sky-400">${layer.fontSize}px</span>
+              </div>
+              <input type="range" id="textFontSize" min="8" max="120" value="${layer.fontSize}" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Text Layer Opacity</span>
+                <span id="textOpacityVal" class="font-mono text-sky-400">${Math.round(layer.opacity * 100)}%</span>
+              </div>
+              <input type="range" id="textOpacity" min="0" max="100" value="${Math.round(layer.opacity * 100)}" class="w-full">
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Rotation / Watermark Spin Options -->
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Static Angle</span>
+                <span id="textAngleVal" class="font-mono text-sky-400">${Math.round((layer.angle * 180) / Math.PI)}°</span>
+              </div>
+              <input type="range" id="textAngle" min="0" max="360" value="${Math.round((layer.angle * 180) / Math.PI)}" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Spin / Rotate Speed</span>
+                <span id="textSpinSpeedVal" class="font-mono text-sky-400">${(layer.spinSpeed / 10).toFixed(1)}x</span>
+              </div>
+              <input type="range" id="textSpinSpeed" min="-50" max="50" value="${layer.spinSpeed}" class="w-full">
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Scrolling Marquee Controller Setup -->
+            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-3">
+              <span class="text-xs font-bold text-slate-300 block mb-1">Scrolling Marquee Engine</span>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Scroll Velocity Speed (0 = Static)</span>
+                  <span id="scrollSpeedVal" class="font-mono text-sky-400">${layer.scrollSpeed}</span>
+                </div>
+                <input type="range" id="scrollSpeed" min="0" max="20" value="${layer.scrollSpeed}" class="w-full">
+              </div>
+
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1 font-semibold">Scroll Direction</label>
+                <select id="scrollDir" class="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-200">
+                  <option value="left" ${layer.scrollDir === 'left' ? 'selected' : ''}>Right ➜ Left</option>
+                  <option value="right" ${layer.scrollDir === 'right' ? 'selected' : ''}>Left ➜ Right</option>
+                  <option value="top" ${layer.scrollDir === 'top' ? 'selected' : ''}>Bottom ➜ Top</option>
+                  <option value="bottom" ${layer.scrollDir === 'bottom' ? 'selected' : ''}>Top ➜ Bottom</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (layer.type === 'solid') {
+        html += `
+          <!-- Solid Tint Layer Controls -->
+          <div class="space-y-4">
+            <div>
+              <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Overlay Solid Color</label>
+              <input type="color" id="solidColorInspect" value="${layer.color}" class="w-full bg-slate-900 border border-slate-800 rounded p-1 h-8 cursor-pointer">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Overlay Opacity / Density</span>
+                <span id="solidOpacityVal" class="font-mono text-sky-400">${Math.round(layer.opacity * 100)}%</span>
+              </div>
+              <input type="range" id="solidOpacity" min="0" max="100" value="${Math.round(layer.opacity * 100)}" class="w-full">
+            </div>
+
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Tint Blend Mode</label>
+              <select id="solidBlend" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-slate-200">
+                <option value="multiply" ${layer.blendMode === 'multiply' ? 'selected' : ''}>Multiply (Classic Tint)</option>
+                <option value="screen" ${layer.blendMode === 'screen' ? 'selected' : ''}>Screen</option>
+                <option value="overlay" ${layer.blendMode === 'overlay' ? 'selected' : ''}>Overlay</option>
+                <option value="color" ${layer.blendMode === 'color' ? 'selected' : ''}>Color</option>
+                <option value="darken" ${layer.blendMode === 'darken' ? 'selected' : ''}>Darken</option>
+                <option value="lighten" ${layer.blendMode === 'lighten' ? 'selected' : ''}>Lighten</option>
+                <option value="color-dodge" ${layer.blendMode === 'color-dodge' ? 'selected' : ''}>Color Dodge</option>
+                <option value="hue" ${layer.blendMode === 'hue' ? 'selected' : ''}>Hue</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else if (layer.type === 'noise') {
+        html += `
+          <!-- Noise FX Settings -->
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Grain Intensity</span>
+                <span id="noiseIntensityVal" class="font-mono text-sky-400">${layer.intensity}%</span>
+              </div>
+              <input type="range" id="noiseIntensity" min="1" max="100" value="${layer.intensity}" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Grain Size</span>
+                <span id="noiseSizeVal" class="font-mono text-sky-400">${layer.grainSize === 1 ? 'Fine' : layer.grainSize === 2 ? 'Normal' : 'Chunky'}</span>
+              </div>
+              <input type="range" id="noiseSize" min="1" max="4" value="${layer.grainSize}" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Animation Speed</span>
+                <span id="noiseSpeedVal" class="font-mono text-sky-400">${layer.speed}</span>
+              </div>
+              <input type="range" id="noiseSpeed" min="0" max="10" value="${layer.speed}" class="w-full">
+            </div>
+          </div>
+        `;
+      }
+
+      // Universal Feature: Audio Reactivity Toggle
+      html += `
+        <div class="mt-4 pt-4 border-t border-slate-800/80">
+          <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-2">
+            <label class="flex items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer">
+              <span>Sync Audio Reactive Pulse</span>
+              <input type="checkbox" id="audioPulseInspect" ${layer.audioPulse ? 'checked' : ''} class="rounded border-slate-800 bg-slate-900 text-sky-500 focus:ring-sky-500 h-4 w-4">
+            </label>
+            <p class="text-[10px] text-slate-500 leading-normal">Allows scaling size, color depth, and rotational velocities to pulse in direct alignment with audio beats.</p>
+          </div>
+        </div>
+      `;
+
+      panel.innerHTML = html;
+
+      // Attach state triggers to inspector elements
+      attachInspectorsEventListeners(layer);
+    }
+
+    // Attach event listeners to inspector UI components to update live state model
+    function attachInspectorsEventListeners(layer) {
+      const editLayerName = $('editLayerName');
+      if (editLayerName) {
+        editLayerName.addEventListener('input', (e) => {
+          layer.name = e.target.value;
+          const label = document.querySelector(`[onclick*="openInspector"] span`);
+          rebuildLayerStackUI();
+          $('inspectorTitle').innerText = layer.name;
+        });
+      }
+
+      const audioPulseInspect = $('audioPulseInspect');
+      if (audioPulseInspect) {
+        audioPulseInspect.addEventListener('change', (e) => {
+          layer.audioPulse = e.target.checked;
+        });
+      }
+
+      // Image Specific Listeners
+      if (layer.type === 'image') {
+        const fileInput = $('inspectImgInput');
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            const img = new Image();
+            img.onload = () => {
+              layer.img = img;
+              layer.fileName = file.name;
+              $('inspectImgFile').innerText = file.name;
+              rebuildLayerStackUI();
+            };
+            img.src = evt.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const scaleIn = $('scaleInspect');
+        scaleIn.addEventListener('input', (e) => {
+          layer.scale = parseInt(e.target.value);
+          $('scaleInspectVal').innerText = layer.scale + '%';
+        });
+
+        const xIn = $('xInspect');
+        xIn.addEventListener('input', (e) => {
+          layer.offsetX = parseInt(e.target.value);
+          $('xInspectVal').innerText = layer.offsetX;
+        });
+
+        const yIn = $('yInspect');
+        yIn.addEventListener('input', (e) => {
+          layer.offsetY = parseInt(e.target.value);
+          $('yInspectVal').innerText = layer.offsetY;
+        });
+
+        const spinIn = $('spinInspect');
+        spinIn.addEventListener('input', (e) => {
+          layer.spinSpeed = parseInt(e.target.value);
+          $('spinInspectVal').innerText = (layer.spinSpeed / 10).toFixed(1) + 'x';
+        });
+
+        const opacityIn = $('opacityInspect');
+        opacityIn.addEventListener('input', (e) => {
+          layer.opacity = parseFloat(e.target.value) / 100;
+          $('opacityInspectVal').innerText = e.target.value + '%';
+        });
+
+        const blendIn = $('blendInspect');
+        blendIn.addEventListener('change', (e) => {
+          layer.blendMode = e.target.value;
+        });
+      }
+
+      // Text Specific Listeners
+      if (layer.type === 'text') {
+        $('textInspectContent').addEventListener('input', (e) => {
+          layer.text = e.target.value;
+        });
+
+        $('textColorInspect').addEventListener('input', (e) => {
+          layer.color = e.target.value;
+        });
+
+        $('presetInspect').addEventListener('change', (e) => {
+          layer.usePreset = e.target.value;
+          const coords = $('textCoordsRow');
+          if (layer.usePreset === 'custom') {
+            coords.classList.remove('opacity-40');
+          } else {
+            coords.classList.add('opacity-40');
+          }
+        });
+
+        $('textX').addEventListener('input', (e) => {
+          layer.offsetX = parseInt(e.target.value);
+          $('textXVal').innerText = layer.offsetX;
+        });
+
+        $('textY').addEventListener('input', (e) => {
+          layer.offsetY = parseInt(e.target.value);
+          $('textYVal').innerText = layer.offsetY;
+        });
+
+        $('textFontSize').addEventListener('input', (e) => {
+          layer.fontSize = parseInt(e.target.value);
+          $('textFontSizeVal').innerText = layer.fontSize + 'px';
+        });
+
+        $('textOpacity').addEventListener('input', (e) => {
+          layer.opacity = parseFloat(e.target.value) / 100;
+          $('textOpacityVal').innerText = e.target.value + '%';
+        });
+
+        $('textAngle').addEventListener('input', (e) => {
+          layer.angle = (parseInt(e.target.value) * Math.PI) / 180;
+          $('textAngleVal').innerText = e.target.value + '°';
+        });
+
+        $('textSpinSpeed').addEventListener('input', (e) => {
+          layer.spinSpeed = parseInt(e.target.value);
+          $('textSpinSpeedVal').innerText = (layer.spinSpeed / 10).toFixed(1) + 'x';
+        });
+
+        $('scrollSpeed').addEventListener('input', (e) => {
+          layer.scrollSpeed = parseInt(e.target.value);
+          $('scrollSpeedVal').innerText = layer.scrollSpeed;
+        });
+
+        $('scrollDir').addEventListener('change', (e) => {
+          layer.scrollDir = e.target.value;
+        });
+      }
+
+      // Solid Specific Listeners
+      if (layer.type === 'solid') {
+        $('solidColorInspect').addEventListener('input', (e) => {
+          layer.color = e.target.value;
+        });
+
+        $('solidOpacity').addEventListener('input', (e) => {
+          layer.opacity = parseFloat(e.target.value) / 100;
+          $('solidOpacityVal').innerText = e.target.value + '%';
+        });
+
+        $('solidBlend').addEventListener('change', (e) => {
+          layer.blendMode = e.target.value;
+        });
+      }
+
+      // Noise Specific Listeners
+      if (layer.type === 'noise') {
+        $('noiseIntensity').addEventListener('input', (e) => {
+          layer.intensity = parseInt(e.target.value);
+          $('noiseIntensityVal').innerText = layer.intensity + '%';
+        });
+
+        $('noiseSize').addEventListener('input', (e) => {
+          layer.grainSize = parseInt(e.target.value);
+          let label = layer.grainSize === 1 ? 'Fine' : layer.grainSize === 2 ? 'Normal' : layer.grainSize === 3 ? 'Medium' : 'Chunky';
+          $('noiseSizeVal').innerText = label;
+        });
+
+        $('noiseSpeed').addEventListener('input', (e) => {
+          layer.speed = parseInt(e.target.value);
+          $('noiseSpeedVal').innerText = layer.speed;
+        });
+      }
+    }
+
+    // Audio Uplink Trigger
+    audioFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        audio.src = evt.target.result;
+        config.audio = evt.target.result;
+        $('audioFileName').innerText = file.name;
+        config.audioReady = true;
+        resetAudioTracker();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Audio Playback Node setup
+    function initAudioContext() {
+      if (audioContext) return;
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      audioSource = audioContext.createMediaElementSource(audio);
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 64;
+      gainNode = audioContext.createGain();
+      
+      audioSource.connect(analyser);
+      analyser.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+    }
+
+    // Audio Actions
+    playBtn.addEventListener('click', () => {
+      if (!config.audioReady) {
+        config.isPlaying = !config.isPlaying;
+        updatePlayStateUI();
+        return;
+      }
+      
+      initAudioContext();
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+
+      if (config.isPlaying) {
+        audio.pause();
+      } else {
+        audio.play().catch(err => console.error("Playback failed: ", err));
+      }
+      config.isPlaying = !config.isPlaying;
+      updatePlayStateUI();
+    });
+
+    stopBtn.addEventListener('click', () => {
+      audio.pause();
+      audio.currentTime = 0;
+      config.isPlaying = false;
+      updatePlayStateUI();
+      audioProgress.value = 0;
+      timeCurrent.innerText = "0:00";
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) {
+        const pct = (audio.currentTime / audio.duration) * 100;
+        audioProgress.value = pct;
+        timeCurrent.innerText = formatTime(audio.currentTime);
+        timeTotal.innerText = formatTime(audio.duration);
+      }
+    });
+
+    audioProgress.addEventListener('input', (e) => {
+      if (audio.duration) {
+        audio.currentTime = (e.target.value / 100) * audio.duration;
+      }
+    });
+
+    volumeControl.addEventListener('input', (e) => {
+      const vol = e.target.value / 100;
+      audio.volume = vol;
+    });
+
+    audio.addEventListener('ended', () => {
+      config.isPlaying = false;
+      updatePlayStateUI();
+    });
+
+    function resetAudioTracker() {
+      audioProgress.value = 0;
+      timeCurrent.innerText = "0:00";
+      timeTotal.innerText = "0:00";
+    }
+
+    function updatePlayStateUI() {
+      if (config.isPlaying) {
+        playBtn.innerHTML = `<i class="fa-solid fa-pause text-sm"></i>`;
+        playBtn.classList.remove('bg-sky-500');
+        playBtn.classList.add('bg-amber-500');
+      } else {
+        playBtn.innerHTML = `<i class="fa-solid fa-play text-sm"></i>`;
+        playBtn.classList.remove('bg-amber-500');
+        playBtn.classList.add('bg-sky-500');
+      }
+    }
+
+    function formatTime(secs) {
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Default Fallback Layers Builder (used at first run)
+    function buildDefaultProject() {
+      if (defaults.layersJson) {
+        try {
+          const parsed = JSON.parse(defaults.layersJson);
+          
+          // Re-instantiate Image objects from embedded base64 strings
+          const reconstructPromises = parsed.map(layer => {
+            return new Promise((resolve) => {
+              if (layer.type === 'image' && layer.imgSrc) {
+                const img = new Image();
+                img.onload = () => {
+                  layer.img = img;
+                  resolve(layer);
+                };
+                img.onerror = () => {
+                  resolve(layer);
+                };
+                img.src = layer.imgSrc;
+              } else {
+                resolve(layer);
+              }
+            });
+          });
+
+          Promise.all(reconstructPromises).then((reorderedLayers) => {
+            config.layers = reorderedLayers;
+            if (config.layers.length > 0) {
+              config.selectedLayerId = config.layers[config.layers.length-1].id;
+            }
+            rebuildLayerStackUI();
+            openInspector(config.selectedLayerId);
+          });
+          return;
+        } catch(e) {
+          console.error("Failed to load embedded templates, generating default studio scene...", e);
+        }
+      }
+
+      // Generate pristine placeholder background
+      const bgCanvas = document.createElement('canvas');
+      bgCanvas.width = BASE_WIDTH;
+      bgCanvas.height = BASE_HEIGHT;
+      const bgCtx = bgCanvas.getContext('2d');
+      const grad = bgCtx.createRadialGradient(BASE_WIDTH/2, BASE_HEIGHT/2, 0, BASE_WIDTH/2, BASE_HEIGHT/2, BASE_WIDTH/2);
+      grad.addColorStop(0, '#1e1b4b');
+      grad.addColorStop(0.6, '#0f172a');
+      grad.addColorStop(1, '#020617');
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);
+      
+      // Paint elegant default stars
+      bgCtx.fillStyle = 'rgba(255,255,255,0.2)';
+      for (let i = 0; i < 150; i++) {
+        bgCtx.fillRect(Math.random() * BASE_WIDTH, Math.random() * BASE_HEIGHT, Math.random() * 2 + 1, Math.random() * 2 + 1);
+      }
+
+      const bgImg = new Image();
+      bgImg.src = bgCanvas.toDataURL();
+
+      // Generate pristine glowing target disc foreground
+      const fgCanvas = document.createElement('canvas');
+      fgCanvas.width = 400;
+      fgCanvas.height = 400;
+      const fgCtx = fgCanvas.getContext('2d');
+      
+      // Central glowing orb
+      fgCtx.shadowColor = '#0ea5e9';
+      fgCtx.shadowBlur = 20;
+      fgCtx.fillStyle = '#ffffff';
+      fgCtx.beginPath();
+      fgCtx.arc(200, 200, 75, 0, Math.PI * 2);
+      fgCtx.fill();
+
+      // Cybertech circular grid
+      fgCtx.shadowBlur = 0;
+      fgCtx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
+      fgCtx.lineWidth = 3;
+      fgCtx.beginPath();
+      fgCtx.arc(200, 200, 110, 0, Math.PI * 2);
+      fgCtx.stroke();
+
+      fgCtx.strokeStyle = '#38bdf8';
+      fgCtx.lineWidth = 1;
+      fgCtx.beginPath();
+      fgCtx.arc(200, 200, 130, 0, Math.PI * 2);
+      fgCtx.stroke();
+
+      const fgImg = new Image();
+      fgImg.src = fgCanvas.toDataURL();
+
+      // Wait for placeholders to load and setup stack
+      let loadedCount = 0;
+      const checkLoaded = () => {
+        loadedCount++;
+        if (loadedCount === 2) {
+          // Initialize Default Studio Configuration Setup
+          const bLayer = createLayerTemplate('image');
+          bLayer.name = "Background Spatial Space";
+          bLayer.img = bgImg;
+          bLayer.fileName = "Dynamic Cosmos Space";
+          bLayer.scale = 100;
+          bLayer.spinSpeed = 2; // slow space drift
+          bLayer.audioPulse = false;
+
+          const fLayer = createLayerTemplate('image');
+          fLayer.name = "Center Spin Engine";
+          fLayer.img = fgImg;
+          fLayer.fileName = "Neon Sound Reactor";
+          fLayer.scale = 80;
+          fLayer.spinSpeed = 15; // responsive fast spin
+          fLayer.audioPulse = true; // pulse size on beat!
+
+          const watermarkLayer = createLayerTemplate('text');
+          watermarkLayer.name = "Studio License Text";
+          watermarkLayer.text = "© 2026 IMAGE SPINNER STUDIO";
+          watermarkLayer.fontSize = 14;
+          watermarkLayer.color = "#475569";
+          watermarkLayer.usePreset = "bottom-right";
+          watermarkLayer.opacity = 0.5;
+
+          const marqueeLayer = createLayerTemplate('text');
+          marqueeLayer.name = "Live Marquee Banner";
+          marqueeLayer.text = "WELCOME TO THE ULTIMATE AUDIO REACTION SPIN SUITE • STREAM MUSIC AND EXPORT YOUR PROJECT ANYWHERE •";
+          marqueeLayer.fontSize = 18;
+          marqueeLayer.color = "#e0f2fe";
+          marqueeLayer.usePreset = "custom";
+          marqueeLayer.offsetX = 0;
+          marqueeLayer.offsetY = -340; // Place bottom center
+          marqueeLayer.scrollSpeed = 4;
+          marqueeLayer.scrollDir = "left";
+
+          const grainFX = createLayerTemplate('noise');
+          grainFX.name = "Ambient Film Grain";
+          grainFX.intensity = 10;
+          grainFX.grainSize = 1; // nice fine grain
+          grainFX.speed = 3;
+
+          config.layers = [bLayer, fLayer, watermarkLayer, marqueeLayer, grainFX];
+          config.selectedLayerId = fLayer.id;
+
+          rebuildLayerStackUI();
+          openInspector(config.selectedLayerId);
+        }
+      };
+
+      bgImg.onload = checkLoaded;
+      fgImg.onload = checkLoaded;
+
+      // Handle Embedded standalone audio
+      if (defaults.audioBase64) {
+        audio.src = defaults.audioBase64;
+        config.audio = defaults.audioBase64;
+        $('audioFileName').innerText = defaults.audioName || "Embedded Audio Clip";
+        config.audioReady = true;
+      }
+    }
+
+    // Dynamic High Performance Render pipeline
+    function render() {
+      // Clean display monitor bounds
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Measure audio intensity
+      let peakMultiplier = 1.0;
+      let frequencyVelocity = 1.0;
+
+      if (config.isPlaying && analyser) {
+        const bufLen = analyser.frequencyBinCount;
+        const dataArr = new Uint8Array(bufLen);
+        analyser.getByteFrequencyData(dataArr);
+        
+        let sum = 0;
+        for (let i = 0; i < bufLen; i++) {
+          sum += dataArr[i];
+        }
+        const avg = sum / bufLen;
+        peakMultiplier = 1.0 + (avg / 255) * 0.35; // Expand geometry scale by up to 35% on peaks
+        frequencyVelocity = 1.0 + (avg / 255) * 2.5; // Rotate up to 3.5x faster on kicks
+      } else if (config.isPlaying) {
+        // Mock beat bouncing if playing with simulated timeline but no physical file
+        peakMultiplier = 1.0 + Math.sin(Date.now() / 120) * 0.06;
+      }
+
+      // Process layers stack from index 0 to length-1 (renders bottom up)
+      for (let i = 0; i < config.layers.length; i++) {
+        const layer = config.layers[i];
+        if (!layer.visible) continue;
+
+        // Apply audio pulse only if configured per-layer
+        const localPulse = layer.audioPulse ? peakMultiplier : 1.0;
+        const localVelocity = layer.audioPulse ? frequencyVelocity : 1.0;
+
+        // Render standard Image element
+        if (layer.type === 'image' && layer.img) {
+          ctx.save();
+          ctx.globalCompositeOperation = layer.blendMode || 'source-over';
+          ctx.globalAlpha = layer.opacity !== undefined ? layer.opacity : 1.0;
+
+          // Spatial Center & Cartesian offset calculation
+          const cx = (canvas.width / 2) + parseFloat(layer.offsetX || 0);
+          const cy = (canvas.height / 2) - parseFloat(layer.offsetY || 0);
+          ctx.translate(cx, cy);
+
+          // Update rotation angles continuously
+          if (layer.spinSpeed && layer.spinSpeed !== 0) {
+            if (layer.angle === undefined) layer.angle = 0;
+            layer.angle += (layer.spinSpeed / 1000) * localVelocity;
+          }
+          ctx.rotate(layer.angle || 0);
+
+          // Render dimensions with beat pulse
+          const dynamicScale = (parseFloat(layer.scale || 100) / 100) * localPulse;
+          const w = layer.img.width * dynamicScale;
+          const h = layer.img.height * dynamicScale;
+
+          ctx.drawImage(layer.img, -w/2, -h/2, w, h);
+          ctx.restore();
+        }
+
+        // Render robust Custom/Watermark/Marquee Text
+        if (layer.type === 'text') {
+          ctx.save();
+          ctx.font = `bold ${layer.fontSize}px sans-serif`;
+          ctx.fillStyle = layer.color || '#ffffff';
+          ctx.globalAlpha = (layer.opacity !== undefined ? layer.opacity : 1.0) * (layer.audioPulse ? (0.5 + 0.5 * peakMultiplier) : 1.0);
+          ctx.textBaseline = 'middle';
+
+          const textMetrics = ctx.measureText(layer.text);
+          const textWidth = textMetrics.width;
+
+          let tx = canvas.width / 2;
+          let ty = canvas.height / 2;
+          let textAlignment = 'center';
+
+          // Position presets
+          if (layer.usePreset && layer.usePreset !== 'custom') {
+            const margin = 40;
+            switch (layer.usePreset) {
+              case 'top-left':
+                tx = margin; ty = margin + layer.fontSize / 2; textAlignment = 'left'; break;
+              case 'top-right':
+                tx = canvas.width - margin; ty = margin + layer.fontSize / 2; textAlignment = 'right'; break;
+              case 'bottom-left':
+                tx = margin; ty = canvas.height - margin - layer.fontSize / 2; textAlignment = 'left'; break;
+              case 'bottom-right':
+                tx = canvas.width - margin; ty = canvas.height - margin - layer.fontSize / 2; textAlignment = 'right'; break;
+              case 'center':
+                tx = canvas.width / 2; ty = canvas.height / 2; textAlignment = 'center'; break;
+            }
+          } else {
+            tx = (canvas.width / 2) + (layer.offsetX || 0);
+            ty = (canvas.height / 2) - (layer.offsetY || 0);
+            textAlignment = layer.align || 'center';
+          }
+
+          ctx.textAlign = textAlignment;
+
+          // Marquee Animation Engine
+          if (layer.scrollSpeed && layer.scrollSpeed > 0) {
+            if (layer.scrollPos === undefined) layer.scrollPos = 0;
+            // Velocity adjusts dynamically based on the audio kicks!
+            layer.scrollPos += (layer.scrollSpeed * 0.5) * localVelocity;
+
+            const dir = layer.scrollDir || 'left';
+            if (dir === 'left') {
+              tx = canvas.width - (layer.scrollPos % (canvas.width + textWidth));
+              ctx.textAlign = 'left';
+            } else if (dir === 'right') {
+              tx = -textWidth + (layer.scrollPos % (canvas.width + textWidth));
+              ctx.textAlign = 'left';
+            } else if (dir === 'top') {
+              ty = canvas.height - (layer.scrollPos % (canvas.height + layer.fontSize));
+              ctx.textAlign = 'center';
+              tx = canvas.width / 2 + (layer.offsetX || 0);
+            } else if (dir === 'bottom') {
+              ty = -layer.fontSize + (layer.scrollPos % (canvas.height + layer.fontSize));
+              ctx.textAlign = 'center';
+              tx = canvas.width / 2 + (layer.offsetX || 0);
+            }
+          }
+
+          // Apply Rotation/Spin behaviors to Watermarks if configured
+          if (layer.spinSpeed && layer.spinSpeed !== 0) {
+            if (layer.angle === undefined) layer.angle = 0;
+            layer.angle += (layer.spinSpeed / 1000) * localVelocity;
+          }
+
+          if (layer.angle !== undefined && layer.angle !== 0) {
+            ctx.translate(tx, ty);
+            ctx.rotate(layer.angle);
+            ctx.fillText(layer.text, 0, 0);
+          } else {
+            ctx.fillText(layer.text, tx, ty);
+          }
+
+          ctx.restore();
+        }
+
+        // Render Solid Blend Color Layer
+        if (layer.type === 'solid') {
+          ctx.save();
+          ctx.fillStyle = layer.color || '#ff0000';
+          ctx.globalAlpha = layer.opacity !== undefined ? layer.opacity : 0.5;
+          ctx.globalCompositeOperation = layer.blendMode || 'multiply';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+
+        // Render Custom Film Grain FX noise layer
+        if (layer.type === 'noise') {
+          ctx.save();
+          ctx.globalAlpha = (layer.intensity / 100) * (layer.audioPulse ? peakMultiplier : 1.0);
+          
+          // Speed rate controls pattern swapping
+          const step = Math.floor(Date.now() / (100 / Math.max(1, layer.speed || 1))) % 4;
+          const grainCanvas = getGrainCanvas(layer.grainSize || 1, step);
+          const pattern = ctx.createPattern(grainCanvas, 'repeat');
+          ctx.fillStyle = pattern;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+      }
+
+      // Live drawing visualizer bars inside preview panel (decorative subtle HUD overlay)
+      if (config.isPlaying && analyser) {
+        ctx.save();
+        const bufLen = analyser.frequencyBinCount;
+        const dataArr = new Uint8Array(bufLen);
+        analyser.getByteFrequencyData(dataArr);
+
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const sliceWidth = canvas.width / bufLen;
+        let x = 0;
+        for (let j = 0; j < bufLen; j++) {
+          const v = dataArr[j] / 255.0;
+          const y = (v * canvas.height * 0.12);
+          if (j === 0) {
+            ctx.moveTo(x, canvas.height - y);
+          } else {
+            ctx.lineTo(x, canvas.height - y);
+          }
+          x += sliceWidth;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // Exporter Engine: compiles all layers and uploads directly to portable document format
+    $('downloadDefaultsBtn').addEventListener('click', async () => {
+      const btn = $('downloadDefaultsBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Compiling Studio...</span>`;
+
+      try {
+        // Serialize the layer list, extracting the images as base64 properties
+        const serializedLayers = config.layers.map(layer => {
+          let copy = { ...layer };
+          if (copy.type === 'image' && copy.img) {
+            copy.imgSrc = copy.img.src; // Keep base64 source string
+          }
+          // Delete real browser DOM image object before stringifying
+          delete copy.img;
+          return copy;
+        });
+
+        const layersJsonStr = JSON.stringify(serializedLayers);
+        const audioStr = config.audio || "";
+        const audioName = $('audioFileName').innerText;
+
+        let currentHtml = document.documentElement.outerHTML;
+
+        // Swap actual defaults data inside script block
+        const updatedDefaultsStr = `const defaults = {
+      layersJson: \`${layersJsonStr.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`,
+      audioBase64: "${audioStr.startsWith('data:') ? audioStr : ''}",
+      audioName: "${audioName}"
+    };`;
+
+        currentHtml = currentHtml.replace(/const defaults = \{[\s\S]*?\};/, updatedDefaultsStr);
+
+        // Bundle & Download
+        const blob = new Blob(["<!DOCTYPE html>\n" + currentHtml], { type: "text/html" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "Interactive_MultiLayer_Spinner.html";
+        link.click();
+      } catch (err) {
+        console.error("Export failed", err);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-download"></i> <span>Download Standalone HTML</span>`;
+      }
+    });
+
+    // Start setup
+    window.addEventListener('load', () => {
+      buildDefaultProject();
+      requestAnimationFrame(render);
+    });
+  </script>
+</body>
+</html>
